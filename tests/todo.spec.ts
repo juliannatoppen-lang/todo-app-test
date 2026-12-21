@@ -1,66 +1,60 @@
 import { test, expect } from '@playwright/test';
+import { TodoPage } from '../pages/todo.page';
+
+let todo: TodoPage;
 
 test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    todo = new TodoPage(page);
+    await todo.goto();
 });
 
-test('1. Создать один элемент списка', async ({ page }) => {
-    await page.getByTestId('text-input').fill('Купить молоко');
-    await page.keyboard.press('Enter');
-
-    await expect(page.getByTestId('todo-item-label')).toHaveText(['Купить молоко']);
+test('1. Создать один элемент списка', async () => {
+    await todo.add('Купить молоко');
+    await expect(todo.labels).toHaveText(['Купить молоко']);
 });
 
-test('2. Создать два элемента списка', async ({ page }) => {
-    const input = page.getByTestId('text-input');
-    await input.fill('Задача 1');
-    await page.keyboard.press('Enter');
-    await input.fill('Задача 2');
-    await page.keyboard.press('Enter');
-
-    await expect(page.getByTestId('todo-item-label')).toHaveText(['Задача 1', 'Задача 2']);
+test('2. Создать два элемента списка', async () => {
+    await todo.add('Задача 1', 'Задача 2');
+    await expect(todo.labels).toHaveText(['Задача 1', 'Задача 2']);
 });
 
-test('3. Создать элемент и активировать его', async ({ page }) => {
-    await page.getByTestId('text-input').fill('Задача 1');
-    await page.keyboard.press('Enter');
-    await page.getByTestId('todo-item-toggle').check();
-
-    await expect(page.getByTestId('todo-item')).toHaveClass(/completed/);
+test('3. Создать элемент и активировать его', async () => {
+    await todo.add('Задача 1');
+    await todo.complete(0);
+    await expect(todo.items.first()).toHaveClass(/completed/);
 });
 
-test('4. Создать элемент и удалить его', async ({ page }) => {
-    await page.getByTestId('text-input').fill('Задача 1');
-    await page.keyboard.press('Enter');
-    const item = page.getByTestId('todo-item');
-    await item.hover();
-    await page.getByTestId('todo-item-button').click();
-
-    await expect(item).toHaveCount(0);
+test('4. Создать элемент и удалить его', async () => {
+    await todo.add('Задача 1');
+    await todo.delete(0);
+    await expect(todo.items).toHaveCount(0);
 });
 
-test('5. Создать два, активировать один, нажать Clear completed', async ({ page }) => {
-    const input = page.getByTestId('text-input');
-    await input.fill('Задача 1');
-    await page.keyboard.press('Enter');
-    await input.fill('Задача 2');
-    await page.keyboard.press('Enter');
-
-    await page.getByTestId('todo-item-toggle').first().check();
-    await page.getByRole('button', { name: 'Clear completed' }).click();
-
-    await expect(page.getByTestId('todo-item-label')).toHaveText(['Задача 2']);
+test('5. Создать два, активировать один, нажать Clear completed', async () => {
+    await todo.add('Задача 1', 'Задача 2');
+    await todo.complete(0);
+    await todo.clearCompletedBtn.click();
+    await expect(todo.labels).toHaveText(['Задача 2']);
 });
 
-test('6. Создать два, активировать один, нажать Completed', async ({ page }) => {
-    const input = page.getByTestId('text-input');
-    await input.fill('Задача 1');
-    await page.keyboard.press('Enter');
-    await input.fill('Задача 2');
-    await page.keyboard.press('Enter');
+test('6. Фильтр Completed', async () => {
+    await todo.add('Задача 1', 'Задача 2');
+    await todo.complete(0);
+    await todo.filter('Completed');
+    await expect(todo.labels).toHaveText(['Задача 1']);
+});
 
-    await page.getByTestId('todo-item-toggle').first().check();
-    await page.getByRole('link', { name: 'Completed' }).click();
+test('7. Фильтр Active', async () => {
+    await todo.add('Задача 1', 'Задача 2');
+    await todo.complete(0);
+    await todo.filter('Active');
+    await expect(todo.labels).toHaveText(['Задача 2']);
+});
 
-    await expect(page.getByTestId('todo-item-label')).toHaveText(['Задача 1']);
+test('8. Фильтр All', async () => {
+    await todo.add('Задача 1', 'Задача 2');
+    await todo.complete(0);
+    await todo.filter('Active');
+    await todo.filter('All');
+    await expect(todo.labels).toHaveText(['Задача 1', 'Задача 2']);
 });
